@@ -19,6 +19,6 @@
 
 - SortOrder：支出 1～7、收入 1～4，「其他」皆在最後；Disabled 皆未勾選。
 - `Categories` 多一個 Airtable 自動產生的反向連結欄位 `Entries`，網站不使用。
-- `Entries.Category` 目前允許連結多筆（連接器無法設定單筆限制），可由使用者在 Airtable 欄位設定中關閉「Allow linking to multiple records」。
+- `Entries.Category` 的「Allow linking to multiple records」已由使用者關閉，讀回確認 prefersSingleRecordLink 為 true。
 - 預設的 `Table 1` 保留未動。
 - Token 由使用者自行建立（只授權此 Base，data.records:read 與 data.records:write）。
