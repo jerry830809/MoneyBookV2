@@ -158,3 +158,55 @@ for (const [label, missing] of [
     assert.equal(requests.length, 0);
   });
 }
+
+test('讀取收支紀錄：以 EntryDate 的年月篩選，依日期再依建立時間由新到舊', async () => {
+  const { fetch, requests } = fakeFetch(jsonResponse({ records: [] }));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await client.listEntries('2026-11');
+
+  const url = new URL(requests[0].url);
+  assert.ok(url.pathname.endsWith('/Entries'));
+  assert.deepEqual([...url.searchParams], [
+    ['filterByFormula', "DATETIME_FORMAT({EntryDate}, 'YYYY-MM') = '2026-11'"],
+    ['sort[0][field]', 'EntryDate'],
+    ['sort[0][direction]', 'desc'],
+    ['sort[1][field]', 'CreatedAt'],
+    ['sort[1][direction]', 'desc'],
+  ]);
+  // 公式要先編碼，網址中不可出現原始的大括號與空白
+  assert.ok(requests[0].url.includes('filterByFormula=DATETIME_FORMAT(%7BEntryDate%7D%2C%20'));
+});
+
+test('讀取收支紀錄：連結欄位取第一筆、沒有備註或分類時給預設值，讀到所有分頁', async () => {
+  const { fetch, requests } = fakeFetch(
+    jsonResponse({
+      records: [
+        {
+          id: 'rec1',
+          fields: {
+            EntryDate: '2026-11-27', Type: '支出', Amount: 120, Category: ['recFood'],
+            Note: '午餐', CreatedAt: '2026-11-27T04:00:00.000Z',
+          },
+        },
+      ],
+      offset: 'itr1/rec1',
+    }),
+    jsonResponse({
+      records: [{ id: 'rec2', fields: { EntryDate: '2026-11-01', Type: '收入', Amount: 50000 } }],
+    }),
+  );
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  assert.deepEqual(await client.listEntries('2026-11'), [
+    {
+      id: 'rec1', date: '2026-11-27', type: '支出', amount: 120, categoryId: 'recFood',
+      note: '午餐', createdAt: '2026-11-27T04:00:00.000Z',
+    },
+    {
+      id: 'rec2', date: '2026-11-01', type: '收入', amount: 50000, categoryId: undefined,
+      note: '', createdAt: undefined,
+    },
+  ]);
+  assert.equal(requests.length, 2);
+});

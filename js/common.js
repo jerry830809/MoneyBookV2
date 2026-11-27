@@ -1,13 +1,14 @@
 // 多個頁面共用的畫面函式
 import { hasSettings } from './config.js';
+import { parseMonth, addMonths, formatMonth } from './ledger.js';
 
 const NAV_LINKS = [
-  { page: 'index', href: './index.html', label: '明細' },
-  { page: 'stats', href: './stats.html', label: '分析' },
+  { page: 'index', href: './index.html', label: '明細', keepsMonth: true },
+  { page: 'stats', href: './stats.html', label: '分析', keepsMonth: true },
   { page: 'settings', href: './settings.html', label: '設定' },
 ];
 
-function createElement(tag, className, text) {
+export function createElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
@@ -34,9 +35,10 @@ export function renderNavbar(currentPage) {
   const collapse = createElement('div', 'collapse navbar-collapse');
   collapse.id = 'mainNav';
   const list = createElement('ul', 'navbar-nav ms-auto');
-  for (const { page, href, label } of NAV_LINKS) {
+  for (const { page, href, label, keepsMonth } of NAV_LINKS) {
     const link = createElement('a', 'nav-link', label);
     link.href = href;
+    if (keepsMonth) link.dataset.monthHref = href;
     if (page === currentPage) {
       link.classList.add('active');
       link.setAttribute('aria-current', 'page');
@@ -50,6 +52,57 @@ export function renderNavbar(currentPage) {
   container.append(brand, toggler, collapse);
   nav.append(container);
   document.querySelector('#navbar').replaceChildren(nav);
+
+  if (monthParam() !== null) setNavMonth(parseMonth(monthParam()));
+}
+
+function monthParam() {
+  return new URLSearchParams(location.search).get('month');
+}
+
+// 讓導覽列的明細、分析連結帶著目前的月份
+function setNavMonth(month) {
+  for (const link of document.querySelectorAll('[data-month-href]')) {
+    link.href = `${link.dataset.monthHref}?month=${month}`;
+  }
+}
+
+// 月份切換：月份記在網址 ?month=，載入時與每次切換都呼叫 onChange(month)
+export function createMonthSwitcher(container, onChange) {
+  let month = parseMonth(monthParam());
+
+  const wrapper = createElement('div', 'd-flex justify-content-between align-items-center mb-3');
+  const label = createElement('h2', 'h5 mb-0');
+  label.setAttribute('aria-live', 'polite');
+
+  function update() {
+    const url = new URL(location.href);
+    url.searchParams.set('month', month);
+    history.replaceState(null, '', url);
+    label.textContent = formatMonth(month);
+    setNavMonth(month);
+    onChange(month);
+  }
+
+  function stepButton(text, delta) {
+    const button = createElement('button', 'btn btn-outline-primary', text);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      month = addMonths(month, delta);
+      update();
+    });
+    return button;
+  }
+
+  wrapper.append(stepButton('‹ 上一月', -1), label, stepButton('下一月 ›', 1));
+  container.replaceChildren(wrapper);
+  update();
+}
+
+const amountFormat = new Intl.NumberFormat('zh-TW');
+
+export function formatAmount(amount) {
+  return amountFormat.format(amount);
 }
 
 // 尚未設定 Token 或 Base ID 時導向設定頁；回傳 false 表示頁面不用繼續執行

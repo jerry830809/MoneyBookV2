@@ -45,6 +45,19 @@ function toCategory({ id, fields }) {
   };
 }
 
+function toEntry({ id, fields }) {
+  return {
+    id,
+    date: fields.EntryDate,
+    type: fields.Type,
+    amount: fields.Amount,
+    // 連結欄位是陣列，只取第一筆
+    categoryId: fields.Category?.[0],
+    note: fields.Note ?? '',
+    createdAt: fields.CreatedAt,
+  };
+}
+
 // 網路請求函式、設定與 console 由外部注入，測試時換成假的
 export function createAirtableClient({
   fetch: fetchFn = (url, options) => globalThis.fetch(url, options),
@@ -102,7 +115,19 @@ export function createAirtableClient({
     return records.map(toCategory);
   }
 
-  return { listCategories };
+  // month 格式為 YYYY-MM
+  async function listEntries(month) {
+    const records = await listRecords('Entries', [
+      ['filterByFormula', `DATETIME_FORMAT({EntryDate}, 'YYYY-MM') = '${month}'`],
+      ['sort[0][field]', 'EntryDate'],
+      ['sort[0][direction]', 'desc'],
+      ['sort[1][field]', 'CreatedAt'],
+      ['sort[1][direction]', 'desc'],
+    ]);
+    return records.map(toEntry);
+  }
+
+  return { listCategories, listEntries };
 }
 
-export const { listCategories } = createAirtableClient();
+export const { listCategories, listEntries } = createAirtableClient();

@@ -1,0 +1,75 @@
+// 記帳邏輯模組的測試
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  monthOf, addMonths, formatMonth, parseMonth, summarize, groupByDate, formatDayTitle, categoryName,
+} from '../js/ledger.js';
+
+test('由日期取得月份：接受 YYYY-MM-DD 字串與 Date', () => {
+  assert.equal(monthOf('2026-11-27'), '2026-11');
+  // 以本地時間判斷，月初凌晨不會掉到上個月
+  assert.equal(monthOf(new Date(2026, 0, 1, 0, 30)), '2026-01');
+});
+
+test('月份加減：含跨年', () => {
+  assert.equal(addMonths('2026-11', 1), '2026-12');
+  assert.equal(addMonths('2026-12', 1), '2027-01');
+  assert.equal(addMonths('2026-01', -1), '2025-12');
+});
+
+test('月份顯示文字', () => {
+  assert.equal(formatMonth('2026-11'), '2026 年 11 月');
+  assert.equal(formatMonth('2027-01'), '2027 年 1 月');
+});
+
+test('解析網址月份參數：正確時照用', () => {
+  assert.equal(parseMonth('2026-03', new Date(2026, 10, 27)), '2026-03');
+});
+
+test('解析網址月份參數：沒有或格式錯誤時回傳當月', () => {
+  const now = new Date(2026, 10, 27);
+  for (const value of [null, '', 'abc', '2026-13', '2026-00', '2026-1', '2026-11-27']) {
+    assert.equal(parseMonth(value, now), '2026-11', `參數 ${value}`);
+  }
+});
+
+test('合計：收入、支出與結餘', () => {
+  const entries = [
+    { type: '收入', amount: 50000 },
+    { type: '支出', amount: 120 },
+    { type: '支出', amount: 880 },
+  ];
+  assert.deepEqual(summarize(entries), { income: 50000, expense: 1000, balance: 49000 });
+});
+
+test('合計：支出大於收入時結餘為負數', () => {
+  const entries = [{ type: '收入', amount: 100 }, { type: '支出', amount: 350 }];
+  assert.deepEqual(summarize(entries), { income: 100, expense: 350, balance: -250 });
+});
+
+test('合計：沒有收支紀錄時都是 0', () => {
+  assert.deepEqual(summarize([]), { income: 0, expense: 0, balance: 0 });
+});
+
+test('依日期分組：保留原本的順序', () => {
+  const a = { id: 'a', date: '2026-11-27' };
+  const b = { id: 'b', date: '2026-11-27' };
+  const c = { id: 'c', date: '2026-11-01' };
+  assert.deepEqual(groupByDate([a, b, c]), [
+    { date: '2026-11-27', entries: [a, b] },
+    { date: '2026-11-01', entries: [c] },
+  ]);
+  assert.deepEqual(groupByDate([]), []);
+});
+
+test('日期標題：月/日（週幾）', () => {
+  assert.equal(formatDayTitle('2026-11-27'), '11/27（週五）');
+  assert.equal(formatDayTitle('2026-11-01'), '11/1（週日）');
+});
+
+test('分類名稱：停用的分類照常顯示，找不到時顯示（未分類）', () => {
+  const categories = [{ id: 'rec1', name: '舊分類', disabled: true }];
+  assert.equal(categoryName(categories, 'rec1'), '舊分類');
+  assert.equal(categoryName(categories, 'recGone'), '（未分類）');
+  assert.equal(categoryName(categories, undefined), '（未分類）');
+});

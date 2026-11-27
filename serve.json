@@ -1,0 +1,8 @@
+{
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/stats", "destination": "/stats.html" },
+    { "source": "/settings", "destination": "/settings.html" }
+  ]
+}

@@ -1,6 +1,11 @@
 /* 共用樣式：優先使用 Bootstrap，這裡只放 Bootstrap 沒有的部分 */
 
-/* 表單頁面在桌面上不要拉得太寬 */
+/* 表單與清單頁面在桌面上不要拉得太寬 */
 .narrow-page {
   max-width: 36rem;
+}
+
+/* 合計金額在窄螢幕縮小字級，避免數字斷行 */
+.summary-amount {
+  font-size: clamp(0.875rem, 4vw, 1.25rem);
 }
