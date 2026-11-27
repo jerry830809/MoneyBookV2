@@ -18,13 +18,90 @@
 - 看每個月的明細，知道這個月賺多少、花多少
 - 看錢都花在哪些地方
 
-## AirTable 相關資訊
+名詞定義請見根目錄的 `GLOSSARY.md`。
 
-- Base ID : apppXXXXXXXXXXXXXXXXXXXXXXXXXXX
-- Personal Access Token : patXXXXXXXXXXXXXX
+## 範圍與部署
 
-## 還沒想清楚的地方
+- 從零開始記帳，不匯入舊版資料
+- 部署到 GitHub Pages
+- Airtable 資料表與預設分類由 Claude 透過 Airtable 連接器依本文件建立，動手前先向使用者確認 Base
 
-- 需要做哪幾個頁面？
-- 每一筆要記錄哪些資料？分類要怎麼分？
-- 資料要怎麼存在 Airtable？
+## Airtable 連線設定
+
+- Token 與 Base ID 不寫在任何檔案中，由使用者在 `settings.html` 輸入，存在瀏覽器的 localStorage
+- localStorage 鍵名：`MoneyBookV2.token`、`MoneyBookV2.baseId`
+
+## 頁面
+
+所有頁面共用導覽列：網站名稱「MoneyBook」，連結為明細、分析、設定；主色使用 Bootstrap 預設藍，不另訂配色。
+
+明細頁與分析頁的月份記在網址參數 `?month=YYYY-MM`，兩頁互相切換或重新整理時保持同一個月份；沒有參數時為當月。
+
+### index.html 明細頁
+
+- 月份切換（上一月／下一月）
+- 當月收入合計、支出合計、結餘三張卡片；結餘為負數時以紅字顯示
+- 當月收支紀錄清單：依日期由新到舊，同一天再依建立時間由新到舊；同一天的紀錄放在同一組，上方顯示日期標題（例如「11/27（週五）」），每列顯示分類、備註與金額
+- 「新增」按鈕開啟 Modal 表單；點清單中的紀錄，以同一個 Modal 開啟編輯
+- 編輯 Modal 內有「刪除」按鈕，按下後再以 Modal 確認
+
+### stats.html 分析頁
+
+- 月份切換
+- 顯示當月收入合計與支出合計
+- Chart.js 甜甜圈圖呈現當月支出依分類的分布
+- 圖下方表格：依金額由大到小列出各分類的支出金額與佔比
+
+### settings.html 設定頁
+
+- 輸入 Token（password 欄位）與 Base ID，儲存到 localStorage
+- 「清除設定」按鈕，先以 Modal 確認再清除
+
+## 資料結構
+
+資料表與欄位一次性依本節建立（見「範圍與部署」），網站程式不建立、不修改資料表。
+
+### Categories（分類）
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| Name | Single line text | 分類名稱 |
+| Type | Single select | 收入／支出 |
+| SortOrder | Number | 下拉選單排序，小的在前 |
+| Disabled | Checkbox | 停用；勾選後不出現在新增的下拉選單 |
+
+預設分類：
+
+- 支出：餐飲、交通、居住、娛樂、購物、醫療、其他
+- 收入：薪資、獎金、投資、其他
+
+### Entries（收支紀錄）
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| EntryDate | Date | 日期 |
+| Type | Single select | 收入／支出 |
+| Amount | Number（整數） | 金額，大於 0 |
+| Category | Link to Categories | 分類，只連結一筆 |
+| Note | Single line text | 備註，選填，最多 100 字 |
+| CreatedAt | Created time | 建立時間，Airtable 自動產生 |
+
+## 業務規則
+
+- 金額為新台幣整數，範圍 1～9,999,999，收入或支出由「類型」決定
+- 新增表單：日期預設今天，類型預設「支出」；可以選今天之後的日期
+- 分類下拉選單只列出所選類型、未停用的分類，依 SortOrder 排序
+- 編輯舊紀錄時，若它的分類已停用，下拉選單仍列出該分類並標示「（已停用）」
+- 分類不再使用時改為停用，不刪除；既有紀錄與統計照常顯示該分類名稱
+- 必填：日期、類型、金額、分類；備註選填，最多 100 字
+- 月份為日曆月，1 號到月底
+- 結餘 = 當月收入合計 − 當月支出合計
+- 退款記為一筆收入，分類選「其他」
+
+## 之後再說（第一版不做）
+
+- 跨月比較、年度統計
+- 預算上限提醒
+- 匯出 CSV
+- 明細的分類篩選與關鍵字搜尋
+- 在網站上管理分類
