@@ -29,3 +29,17 @@
 - 新增或修改 HTML、CSS、畫面與互動：閱讀 `docs/Frontend.md`
 - 讀取、新增、修改、刪除 Airtable 的資料：閱讀 `docs/Airtable.md`
 - 部署到 GitHub Pages 或 Netlify：閱讀 `docs/DEPLOY.md`
+
+## Agent skills
+
+### Issue tracker
+
+議題與規格以 Markdown 檔案記錄在 `.scratch/<feature>/`。詳見 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+沿用預設的五個分類標籤。詳見 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+單一情境（single-context）：根目錄一份 `GLOSSARY.md` 加 `docs/adr/`。詳見 `docs/agents/domain.md`。
