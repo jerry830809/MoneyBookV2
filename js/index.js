@@ -1,11 +1,9 @@
 // 明細頁：當月合計、依日期分組的收支紀錄清單，以及新增、編輯、刪除收支紀錄
 import {
   renderNavbar, requireSettings, createMonthSwitcher, createElement, formatAmount,
-  showSpinner, showError, showToast,
+  showError, showToast, createMonthLoader, loadCategories, toDisplayError,
 } from './common.js';
-import {
-  listCategories, listEntries, createEntry, updateEntry, deleteEntry, AirtableError,
-} from './airtable.js';
+import { listEntries, createEntry, updateEntry, deleteEntry } from './airtable.js';
 import {
   summarize, groupByDate, formatDayTitle, categoryName, categoryOptions, validateEntry, dateOf,
   diffEntry,
@@ -13,16 +11,6 @@ import {
 
 const content = document.querySelector('#content');
 const summary = document.querySelector('#summary');
-
-// 分類只需讀一次；讀取失敗時下次再試
-let categoriesPromise;
-function loadCategories() {
-  categoriesPromise ??= listCategories().catch((error) => {
-    categoriesPromise = undefined;
-    throw error;
-  });
-  return categoriesPromise;
-}
 
 function renderSummary(entries) {
   const { income, expense, balance } = summarize(entries);
@@ -75,33 +63,20 @@ function renderEntries(entries, categories) {
   content.replaceChildren(...sections);
 }
 
-// 非預期的錯誤不把原始內容顯示或輸出，避免帶出 Token
-function displayable(error, fallback) {
-  return error instanceof AirtableError ? error : new Error(fallback);
-}
-
-// 連按切換月份時，停下來這麼久才送出請求，避免超過 Airtable 每秒 5 次的限制
-const SWITCH_DELAY_MS = 250;
-
-// 每次讀取給一個序號，較慢回來的舊回應直接丟棄
-let latestRequest = 0;
-let currentMonth;
-async function loadMonth(month) {
-  currentMonth = month;
-  const requestId = ++latestRequest;
-  summary.classList.add('d-none');
-  showSpinner(content);
-  await new Promise((resolve) => setTimeout(resolve, SWITCH_DELAY_MS));
-  if (requestId !== latestRequest) return;
-  try {
-    const [categories, entries] = await Promise.all([loadCategories(), listEntries(month)]);
-    if (requestId !== latestRequest) return;
+const showMonth = createMonthLoader({
+  container: content,
+  onStart: () => summary.classList.add('d-none'),
+  load: (month) => Promise.all([loadCategories(), listEntries(month)]),
+  render: ([categories, entries]) => {
     renderSummary(entries);
     renderEntries(entries, categories);
-  } catch (error) {
-    if (requestId !== latestRequest) return;
-    showError(content, displayable(error, '讀取資料時發生錯誤'));
-  }
+  },
+});
+
+let currentMonth;
+function loadMonth(month) {
+  currentMonth = month;
+  showMonth(month);
 }
 
 // 新增與編輯共用的表單
@@ -166,7 +141,7 @@ async function openForm(entry = null) {
   try {
     formCategories = await loadCategories();
   } catch (error) {
-    showToast(displayable(error, '讀取分類時發生錯誤').message, 'danger');
+    showToast(toDisplayError(error, '讀取分類時發生錯誤').message, 'danger');
     return;
   } finally {
     addButton.disabled = false;
@@ -216,7 +191,7 @@ async function saveForm(event) {
   } catch (error) {
     // 表單內容保留，使用者可以直接再試一次
     setSaving(false);
-    showError(formError, displayable(error, '儲存時發生錯誤'));
+    showError(formError, toDisplayError(error, '儲存時發生錯誤'));
     formError.scrollIntoView({ block: 'nearest' });
     return;
   }
@@ -266,7 +241,7 @@ async function confirmDelete() {
     await deleteEntry(pendingDelete.id);
   } catch (error) {
     setDeleting(false);
-    showError(deleteError, displayable(error, '刪除時發生錯誤'));
+    showError(deleteError, toDisplayError(error, '刪除時發生錯誤'));
     return;
   }
   // 按鈕維持停用到下次開啟，避免淡出時又送出一次

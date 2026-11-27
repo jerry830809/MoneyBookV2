@@ -1,5 +1,6 @@
 // 多個頁面共用的畫面函式
 import { hasSettings } from './config.js';
+import { listCategories, AirtableError } from './airtable.js';
 import { parseMonth, addMonths, formatMonth } from './ledger.js';
 
 const NAV_LINKS = [
@@ -103,6 +104,55 @@ const amountFormat = new Intl.NumberFormat('zh-TW');
 
 export function formatAmount(amount) {
   return amountFormat.format(amount);
+}
+
+const percentFormat = new Intl.NumberFormat('zh-TW', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export function formatPercent(ratio) {
+  return percentFormat.format(ratio);
+}
+
+// 非預期的錯誤不把原始內容顯示或輸出，避免帶出 Token
+export function toDisplayError(error, fallback) {
+  return error instanceof AirtableError ? error : new Error(fallback);
+}
+
+// 分類只需讀一次；讀取失敗時下次再試
+let categoriesPromise;
+export function loadCategories() {
+  categoriesPromise ??= listCategories().catch((error) => {
+    categoriesPromise = undefined;
+    throw error;
+  });
+  return categoriesPromise;
+}
+
+// 連按切換月份時，停下來這麼久才送出請求，避免超過 Airtable 每秒 5 次的限制
+const SWITCH_DELAY_MS = 250;
+
+// 回傳載入某月資料的函式：onStart 清掉舊畫面、load 讀取資料、render 畫出結果
+export function createMonthLoader({ container, onStart, load, render }) {
+  // 每次讀取給一個序號，較慢回來的舊回應直接丟棄
+  let latestRequest = 0;
+  return async (month) => {
+    const requestId = ++latestRequest;
+    onStart();
+    showSpinner(container);
+    await new Promise((resolve) => setTimeout(resolve, SWITCH_DELAY_MS));
+    if (requestId !== latestRequest) return;
+    try {
+      const data = await load(month);
+      if (requestId !== latestRequest) return;
+      render(data);
+    } catch (error) {
+      if (requestId !== latestRequest) return;
+      showError(container, toDisplayError(error, '讀取資料時發生錯誤'));
+    }
+  };
 }
 
 // 尚未設定 Token 或 Base ID 時導向設定頁；回傳 false 表示頁面不用繼續執行

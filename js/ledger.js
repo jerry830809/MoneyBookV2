@@ -109,3 +109,24 @@ export function diffEntry(original, values) {
       .map((key) => [key, values[key]]),
   );
 }
+
+// 支出依分類加總，依金額由大到小；ratio 為佔支出合計的比例（0～1）
+export function categoryBreakdown(entries, categories) {
+  const known = new Set(categories.map(({ id }) => id));
+  const totals = new Map();
+  for (const { type, amount, categoryId } of entries) {
+    if (type !== '支出') continue;
+    // 找不到的分類併在一起
+    const key = known.has(categoryId) ? categoryId : null;
+    totals.set(key, (totals.get(key) ?? 0) + amount);
+  }
+  const { expense } = summarize(entries);
+  return [...totals]
+    .map(([categoryId, amount]) => ({
+      categoryId,
+      name: categoryName(categories, categoryId),
+      amount,
+      ratio: amount / expense,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+}

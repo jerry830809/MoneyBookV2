@@ -9,3 +9,17 @@
 .summary-amount {
   font-size: clamp(0.875rem, 4vw, 1.25rem);
 }
+
+/* 甜甜圈圖的高度；Chart.js 需要有定位的外層才能跟著縮放 */
+.chart-box {
+  position: relative;
+  height: 16rem;
+}
+
+/* 表格中對應圖表顏色的色點 */
+.color-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}

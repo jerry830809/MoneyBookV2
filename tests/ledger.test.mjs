@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   monthOf, addMonths, formatMonth, parseMonth, summarize, groupByDate, formatDayTitle, categoryName,
-  categoryOptions, dateOf, validateEntry, diffEntry,
+  categoryOptions, dateOf, validateEntry, diffEntry, categoryBreakdown,
 } from '../js/ledger.js';
 
 test('由日期取得月份：接受 YYYY-MM-DD 字串與 Date', () => {
@@ -158,4 +158,37 @@ test('變更比對：只回傳改動的欄位，清空備註也算改動', () =>
   assert.deepEqual(diffEntry(original, { ...formValues, date: '2026-12-01' }), {
     date: '2026-12-01',
   });
+});
+
+const statCategories = [
+  { id: 'food', name: '餐飲', type: '支出', disabled: false },
+  { id: 'old', name: '舊分類', type: '支出', disabled: true },
+  { id: 'pay', name: '薪資', type: '收入', disabled: false },
+];
+
+test('分類統計：只計支出、依分類加總、依金額由大到小並算出佔比', () => {
+  const entries = [
+    { type: '支出', amount: 100, categoryId: 'food' },
+    { type: '收入', amount: 9999, categoryId: 'pay' },
+    { type: '支出', amount: 600, categoryId: 'old' },
+    { type: '支出', amount: 300, categoryId: 'food' },
+  ];
+  assert.deepEqual(categoryBreakdown(entries, statCategories), [
+    { categoryId: 'old', name: '舊分類', amount: 600, ratio: 0.6 },
+    { categoryId: 'food', name: '餐飲', amount: 400, ratio: 0.4 },
+  ]);
+});
+
+test('分類統計：找不到的分類合併為（未分類）', () => {
+  const entries = [
+    { type: '支出', amount: 1, categoryId: 'gone' },
+    { type: '支出', amount: 3, categoryId: undefined },
+  ];
+  assert.deepEqual(categoryBreakdown(entries, statCategories), [
+    { categoryId: null, name: '（未分類）', amount: 4, ratio: 1 },
+  ]);
+});
+
+test('分類統計：沒有支出時為空陣列', () => {
+  assert.deepEqual(categoryBreakdown([{ type: '收入', amount: 5, categoryId: 'pay' }], statCategories), []);
 });
