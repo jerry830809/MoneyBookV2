@@ -3,10 +3,16 @@
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const pad = (number) => String(number).padStart(2, '0');
+
+// 以本地時間取得 Date 的 YYYY-MM-DD
+export function dateOf(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 // 傳入 Date 時以本地時間判斷
 export function monthOf(date) {
-  if (typeof date === 'string') return date.slice(0, 7);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return (typeof date === 'string' ? date : dateOf(date)).slice(0, 7);
 }
 
 export function addMonths(month, delta) {
@@ -61,4 +67,31 @@ export function formatDayTitle(date) {
 
 export function categoryName(categories, categoryId) {
   return categories.find(({ id }) => id === categoryId)?.name ?? '（未分類）';
+}
+
+// 下拉選單要列出的分類
+export function categoryOptions(categories, type) {
+  return categories
+    .filter((category) => category.type === type && !category.disabled)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+const MAX_AMOUNT = 9_999_999;
+const MAX_NOTE_LENGTH = 100;
+
+// 檢查表單內容（金額為使用者輸入的字串），回傳 { 欄位: 錯誤訊息 }，沒有錯誤時為空物件
+export function validateEntry({ type, amount, categoryId, date, note }) {
+  const errors = {};
+  if (type !== '收入' && type !== '支出') errors.type = '請選擇類型';
+
+  if (amount === '') errors.amount = '請輸入金額';
+  else if (!/^\d+$/.test(amount) || Number(amount) < 1 || Number(amount) > MAX_AMOUNT) {
+    errors.amount = '金額須為 1～9,999,999 的整數';
+  }
+
+  if (!categoryId) errors.categoryId = '請選擇分類';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = '請選擇日期';
+  // 以字元計算，表情符號算一個字
+  if ([...note].length > MAX_NOTE_LENGTH) errors.note = '備註最多 100 字';
+  return errors;
 }

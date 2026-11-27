@@ -1,10 +1,12 @@
-// 明細頁：當月合計與依日期分組的收支紀錄清單
+// 明細頁：當月合計、依日期分組的收支紀錄清單，以及新增收支紀錄
 import {
   renderNavbar, requireSettings, createMonthSwitcher, createElement, formatAmount,
-  showSpinner, showError,
+  showSpinner, showError, showToast,
 } from './common.js';
-import { listCategories, listEntries, AirtableError } from './airtable.js';
-import { summarize, groupByDate, formatDayTitle, categoryName } from './ledger.js';
+import { listCategories, listEntries, createEntry, AirtableError } from './airtable.js';
+import {
+  summarize, groupByDate, formatDayTitle, categoryName, categoryOptions, validateEntry, dateOf,
+} from './ledger.js';
 
 const content = document.querySelector('#content');
 const summary = document.querySelector('#summary');
@@ -62,12 +64,19 @@ function renderEntries(entries, categories) {
   content.replaceChildren(...sections);
 }
 
+// 非預期的錯誤不把原始內容顯示或輸出，避免帶出 Token
+function displayable(error, fallback) {
+  return error instanceof AirtableError ? error : new Error(fallback);
+}
+
 // 連按切換月份時，停下來這麼久才送出請求，避免超過 Airtable 每秒 5 次的限制
 const SWITCH_DELAY_MS = 250;
 
 // 每次讀取給一個序號，較慢回來的舊回應直接丟棄
 let latestRequest = 0;
+let currentMonth;
 async function loadMonth(month) {
+  currentMonth = month;
   const requestId = ++latestRequest;
   summary.classList.add('d-none');
   showSpinner(content);
@@ -80,10 +89,107 @@ async function loadMonth(month) {
     renderEntries(entries, categories);
   } catch (error) {
     if (requestId !== latestRequest) return;
-    // 非預期的錯誤不把原始內容顯示或輸出，避免帶出 Token
-    showError(content, error instanceof AirtableError ? error : new Error('讀取資料時發生錯誤'));
+    showError(content, displayable(error, '讀取資料時發生錯誤'));
   }
 }
+
+// 新增收支紀錄的表單
+const addButton = document.querySelector('#addEntry');
+const modalElement = document.querySelector('#entryModal');
+const form = document.querySelector('#entryForm');
+const formError = document.querySelector('#entryError');
+const saveButton = document.querySelector('#saveEntry');
+let formCategories = [];
+let saving = false;
+
+function renderCategoryOptions() {
+  const options = categoryOptions(formCategories, form.elements.type.value)
+    .map(({ id, name }) => new Option(name, id));
+  form.elements.categoryId.replaceChildren(new Option('請選擇分類', ''), ...options);
+}
+
+function showFieldErrors(errors) {
+  for (const feedback of form.querySelectorAll('[data-error]')) {
+    const name = feedback.dataset.error;
+    const message = errors[name] ?? '';
+    feedback.textContent = message;
+    // 類型是一組按鈕，Bootstrap 無法自動顯示訊息，所以直接控制 d-block
+    feedback.classList.toggle('d-block', message !== '');
+    if (name !== 'type') form.elements[name].classList.toggle('is-invalid', message !== '');
+  }
+}
+
+function readForm() {
+  const { type, amount, categoryId, date, note } = form.elements;
+  return {
+    type: type.value,
+    amount: amount.value.trim(),
+    categoryId: categoryId.value,
+    date: date.value,
+    note: note.value.trim(),
+  };
+}
+
+function setSaving(value) {
+  saving = value;
+  saveButton.disabled = value;
+  saveButton.textContent = value ? '儲存中…' : '儲存';
+}
+
+async function openForm() {
+  addButton.disabled = true;
+  try {
+    formCategories = await loadCategories();
+  } catch (error) {
+    showToast(displayable(error, '讀取分類時發生錯誤').message, 'danger');
+    return;
+  } finally {
+    addButton.disabled = false;
+  }
+  setSaving(false);
+  // reset 後類型回到預設的支出
+  form.reset();
+  form.elements.date.value = dateOf(new Date());
+  renderCategoryOptions();
+  showFieldErrors({});
+  formError.replaceChildren();
+  bootstrap.Modal.getOrCreateInstance(modalElement).show();
+}
+
+async function saveForm(event) {
+  event.preventDefault();
+  if (saving) return;
+  const values = readForm();
+  const errors = validateEntry(values);
+  showFieldErrors(errors);
+  formError.replaceChildren();
+  if (Object.keys(errors).length > 0) return;
+
+  setSaving(true);
+  try {
+    await createEntry({ ...values, amount: Number(values.amount) });
+  } catch (error) {
+    // 表單內容保留，使用者可以直接再試一次
+    setSaving(false);
+    showError(formError, displayable(error, '儲存時發生錯誤'));
+    formError.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  // 儲存鈕維持停用到下次開啟表單，避免視窗淡出時又送出一次
+  saving = false;
+  bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+  showToast('已新增收支紀錄');
+  loadMonth(currentMonth);
+}
+
+addButton.addEventListener('click', openForm);
+form.addEventListener('submit', saveForm);
+for (const radio of form.elements.type) radio.addEventListener('change', renderCategoryOptions);
+modalElement.addEventListener('shown.bs.modal', () => form.elements.amount.focus());
+// 儲存中不可關閉視窗，避免結果回來時對不上表單
+modalElement.addEventListener('hide.bs.modal', (event) => {
+  if (saving) event.preventDefault();
+});
 
 if (requireSettings()) {
   renderNavbar('index');

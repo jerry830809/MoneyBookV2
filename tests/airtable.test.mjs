@@ -210,3 +210,33 @@ test('讀取收支紀錄：連結欄位取第一筆、沒有備註或分類時�
   ]);
   assert.equal(requests.length, 2);
 });
+
+const newEntry = { date: '2026-11-27', type: '支出', amount: 120, categoryId: 'recFood', note: '午餐' };
+
+test('新增收支紀錄：POST 到 Entries，分類以連結欄位送出、不使用 typecast', async () => {
+  const { fetch, requests } = fakeFetch(
+    jsonResponse({ id: 'recNew', fields: { EntryDate: '2026-11-27', Type: '支出', Amount: 120 } }),
+  );
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  const created = await client.createEntry(newEntry);
+
+  const [{ url, options }] = requests;
+  assert.equal(url, 'https://api.airtable.com/v0/appFake%2FBase%201/Entries');
+  assert.equal(options.method, 'POST');
+  assert.equal(options.headers.Authorization, 'Bearer patFakeToken123');
+  assert.equal(options.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(options.body), {
+    fields: {
+      EntryDate: '2026-11-27', Type: '支出', Amount: 120, Category: ['recFood'], Note: '午餐',
+    },
+  });
+  assert.equal(created.id, 'recNew');
+});
+
+test('新增收支紀錄：失敗時拋出對應訊息', async () => {
+  const { fetch } = fakeFetch(jsonResponse({}, 429));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await assert.rejects(client.createEntry(newEntry), { message: '操作太頻繁，請 30 秒後再試' });
+});

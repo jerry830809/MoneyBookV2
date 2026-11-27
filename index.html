@@ -11,7 +11,10 @@
   <header id="navbar"></header>
 
   <main class="container narrow-page py-4">
-    <h1 class="h4 mb-3">明細</h1>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">明細</h1>
+      <button type="button" id="addEntry" class="btn btn-primary">新增</button>
+    </div>
     <div id="monthSwitcher"></div>
     <div id="summary" class="row g-2 mb-3 d-none">
       <div class="col-4">
@@ -41,6 +44,54 @@
     </div>
     <div id="content"></div>
   </main>
+
+  <div class="modal fade" id="entryModal" tabindex="-1" aria-labelledby="entryModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen-sm-down">
+      <form id="entryForm" class="modal-content" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="entryModalTitle">新增收支紀錄</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+        </div>
+        <div class="modal-body">
+          <div id="entryError"></div>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6">類型</legend>
+            <div class="btn-group w-100">
+              <input type="radio" class="btn-check" name="type" id="typeExpense" value="支出" checked>
+              <label class="btn btn-outline-primary" for="typeExpense">支出</label>
+              <input type="radio" class="btn-check" name="type" id="typeIncome" value="收入">
+              <label class="btn btn-outline-primary" for="typeIncome">收入</label>
+            </div>
+            <div class="invalid-feedback" data-error="type"></div>
+          </fieldset>
+          <div class="mb-3">
+            <label for="amount" class="form-label">金額</label>
+            <input type="text" inputmode="numeric" class="form-control" id="amount" name="amount" autocomplete="off">
+            <div class="invalid-feedback" data-error="amount"></div>
+          </div>
+          <div class="mb-3">
+            <label for="categoryId" class="form-label">分類</label>
+            <select class="form-select" id="categoryId" name="categoryId"></select>
+            <div class="invalid-feedback" data-error="categoryId"></div>
+          </div>
+          <div class="mb-3">
+            <label for="date" class="form-label">日期</label>
+            <input type="date" class="form-control" id="date" name="date">
+            <div class="invalid-feedback" data-error="date"></div>
+          </div>
+          <div>
+            <label for="note" class="form-label">備註（選填）</label>
+            <input type="text" class="form-control" id="note" name="note" autocomplete="off">
+            <div class="invalid-feedback" data-error="note"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" id="saveEntry" class="btn btn-primary">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <script type="module" src="./js/index.js"></script>

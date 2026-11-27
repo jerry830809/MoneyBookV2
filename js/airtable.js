@@ -64,10 +64,17 @@ export function createAirtableClient({
   getSettings = readSettings,
   logger = console,
 } = {}) {
-  async function request(url, token) {
+  // 傳入 body 時以 POST 送出 JSON
+  async function request(url, token, body) {
+    const options = { headers: { Authorization: `Bearer ${token}` } };
+    if (body) {
+      options.method = 'POST';
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
     let response;
     try {
-      response = await fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
+      response = await fetchFn(url, options);
     } catch {
       // 原始錯誤可能含有請求標頭，不往外傳也不輸出
       throw new AirtableError('無法連線到 Airtable，請檢查網路後再試');
@@ -88,14 +95,20 @@ export function createAirtableClient({
     }
   }
 
-  // 讀取整張表：回應有 offset 時持續讀取，直到全部讀完
-  async function listRecords(tableName, params) {
+  // 取得某張表的網址與 Token
+  function openTable(tableName) {
     const { token, baseId } = getSettings();
     if (!token || !baseId) {
       throw new AirtableError('需要設定 Token 與 Base ID', { settingsLink: true });
     }
 
     const tableUrl = `${API_ROOT}/${encodeURIComponent(baseId)}/${encodeURIComponent(tableName)}`;
+    return { tableUrl, token };
+  }
+
+  // 讀取整張表：回應有 offset 時持續讀取，直到全部讀完
+  async function listRecords(tableName, params) {
+    const { tableUrl, token } = openTable(tableName);
     const records = [];
     let offset;
     do {
@@ -127,7 +140,14 @@ export function createAirtableClient({
     return records.map(toEntry);
   }
 
-  return { listCategories, listEntries };
+  async function createEntry({ date, type, amount, categoryId, note }) {
+    const { tableUrl, token } = openTable('Entries');
+    const fields = { EntryDate: date, Type: type, Amount: amount, Category: [categoryId] };
+    if (note) fields.Note = note;
+    return toEntry(await request(tableUrl, token, { fields }));
+  }
+
+  return { listCategories, listEntries, createEntry };
 }
 
-export const { listCategories, listEntries } = createAirtableClient();
+export const { listCategories, listEntries, createEntry } = createAirtableClient();
