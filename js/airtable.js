@@ -58,17 +58,28 @@ function toEntry({ id, fields }) {
   };
 }
 
+// 只轉換有提供的欄位，供新增與修改共用
+function toFields({ date, type, amount, categoryId, note }) {
+  const fields = {};
+  if (date !== undefined) fields.EntryDate = date;
+  if (type !== undefined) fields.Type = type;
+  if (amount !== undefined) fields.Amount = amount;
+  if (categoryId !== undefined) fields.Category = [categoryId];
+  if (note !== undefined) fields.Note = note;
+  return fields;
+}
+
 // 網路請求函式、設定與 console 由外部注入，測試時換成假的
 export function createAirtableClient({
   fetch: fetchFn = (url, options) => globalThis.fetch(url, options),
   getSettings = readSettings,
   logger = console,
 } = {}) {
-  // 傳入 body 時以 POST 送出 JSON
-  async function request(url, token, body) {
+  // 預設為 GET；傳入 body 時以 JSON 送出
+  async function request(url, token, { method, body } = {}) {
     const options = { headers: { Authorization: `Bearer ${token}` } };
+    if (method) options.method = method;
     if (body) {
-      options.method = 'POST';
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
@@ -140,14 +151,28 @@ export function createAirtableClient({
     return records.map(toEntry);
   }
 
-  async function createEntry({ date, type, amount, categoryId, note }) {
+  async function createEntry(entry) {
     const { tableUrl, token } = openTable('Entries');
-    const fields = { EntryDate: date, Type: type, Amount: amount, Category: [categoryId] };
-    if (note) fields.Note = note;
-    return toEntry(await request(tableUrl, token, { fields }));
+    // 沒有備註時不送出 Note 欄位
+    const fields = toFields({ ...entry, note: entry.note || undefined });
+    return toEntry(await request(tableUrl, token, { method: 'POST', body: { fields } }));
   }
 
-  return { listCategories, listEntries, createEntry };
+  // changes 只放有改動的欄位
+  async function updateEntry(id, changes) {
+    const { tableUrl, token } = openTable('Entries');
+    const url = `${tableUrl}/${encodeURIComponent(id)}`;
+    const body = { fields: toFields(changes) };
+    return toEntry(await request(url, token, { method: 'PATCH', body }));
+  }
+
+  async function deleteEntry(id) {
+    const { tableUrl, token } = openTable('Entries');
+    await request(`${tableUrl}/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+  }
+
+  return { listCategories, listEntries, createEntry, updateEntry, deleteEntry };
 }
 
-export const { listCategories, listEntries, createEntry } = createAirtableClient();
+export const { listCategories, listEntries, createEntry, updateEntry, deleteEntry } =
+  createAirtableClient();

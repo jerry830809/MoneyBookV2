@@ -240,3 +240,48 @@ test('新增收支紀錄：失敗時拋出對應訊息', async () => {
 
   await assert.rejects(client.createEntry(newEntry), { message: '操作太頻繁，請 30 秒後再試' });
 });
+
+const recordUrl = 'https://api.airtable.com/v0/appFake%2FBase%201/Entries/rec1';
+
+test('修改收支紀錄：PATCH 只含變更欄位', async () => {
+  const { fetch, requests } = fakeFetch(jsonResponse({ id: 'rec1', fields: {} }));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await client.updateEntry('rec1', { amount: 150, note: '' });
+
+  const [{ url, options }] = requests;
+  assert.equal(url, recordUrl);
+  assert.equal(options.method, 'PATCH');
+  assert.equal(options.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(options.body), { fields: { Amount: 150, Note: '' } });
+});
+
+test('修改收支紀錄：日期、類型、分類轉成 Airtable 欄位', async () => {
+  const { fetch, requests } = fakeFetch(jsonResponse({ id: 'rec1', fields: {} }));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await client.updateEntry('rec1', { date: '2026-12-01', type: '收入', categoryId: 'recPay' });
+
+  assert.deepEqual(JSON.parse(requests[0].options.body), {
+    fields: { EntryDate: '2026-12-01', Type: '收入', Category: ['recPay'] },
+  });
+});
+
+test('刪除收支紀錄：DELETE，網址加上記錄 ID', async () => {
+  const { fetch, requests } = fakeFetch(jsonResponse({ id: 'rec1', deleted: true }));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await client.deleteEntry('rec1');
+
+  const [{ url, options }] = requests;
+  assert.equal(url, recordUrl);
+  assert.equal(options.method, 'DELETE');
+  assert.equal(options.body, undefined);
+});
+
+test('刪除收支紀錄：失敗時拋出對應訊息', async () => {
+  const { fetch } = fakeFetch(jsonResponse({}, 403));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await assert.rejects(client.deleteEntry('rec1'), { message: 'Token 無效或權限不足' });
+});

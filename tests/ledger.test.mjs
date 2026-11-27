@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   monthOf, addMonths, formatMonth, parseMonth, summarize, groupByDate, formatDayTitle, categoryName,
-  categoryOptions, dateOf, validateEntry,
+  categoryOptions, dateOf, validateEntry, diffEntry,
 } from '../js/ledger.js';
 
 test('由日期取得月份：接受 YYYY-MM-DD 字串與 Date', () => {
@@ -120,4 +120,42 @@ test('表單檢查：備註最多 100 字', () => {
 
 test('表單檢查：今天之後的日期合法', () => {
   assert.deepEqual(errorFields({ date: '2099-12-31' }), []);
+});
+
+const editCategories = [
+  { id: 'a', name: '餐飲', type: '支出', sortOrder: 1, disabled: false },
+  { id: 'x', name: '舊分類', type: '支出', sortOrder: 0, disabled: true },
+  { id: 'y', name: '另一個停用', type: '支出', sortOrder: 2, disabled: true },
+];
+
+test('下拉選項（編輯）：目前的分類已停用時仍列出並標示', () => {
+  assert.deepEqual(
+    categoryOptions(editCategories, '支出', 'x').map(({ id, label }) => [id, label]),
+    [['x', '舊分類（已停用）'], ['a', '餐飲']],
+  );
+});
+
+test('下拉選項（編輯）：改成另一個類型時不列出原分類', () => {
+  assert.deepEqual(categoryOptions(editCategories, '收入', 'x'), []);
+});
+
+const original = {
+  id: 'rec1', date: '2026-11-27', type: '支出', amount: 120, categoryId: 'a', note: '午餐',
+  createdAt: '2026-11-27T04:00:00.000Z',
+};
+const formValues = { date: '2026-11-27', type: '支出', amount: 120, categoryId: 'a', note: '午餐' };
+
+test('變更比對：沒有改動時回傳空物件', () => {
+  assert.deepEqual(diffEntry(original, formValues), {});
+  // Airtable 中手動輸入的前後空白不算改動
+  assert.deepEqual(diffEntry({ ...original, note: ' 午餐 ' }, formValues), {});
+});
+
+test('變更比對：只回傳改動的欄位，清空備註也算改動', () => {
+  assert.deepEqual(diffEntry(original, { ...formValues, amount: 150, note: '' }), {
+    amount: 150, note: '',
+  });
+  assert.deepEqual(diffEntry(original, { ...formValues, date: '2026-12-01' }), {
+    date: '2026-12-01',
+  });
 });

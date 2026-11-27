@@ -86,10 +86,31 @@
           </div>
         </div>
         <div class="modal-footer">
+          <button type="button" id="deleteEntry" class="btn btn-outline-danger me-auto d-none">刪除</button>
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
           <button type="submit" id="saveEntry" class="btn btn-primary">儲存</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="deleteModalTitle">刪除收支紀錄</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+        </div>
+        <div class="modal-body">
+          <div id="deleteError"></div>
+          <p class="mb-2">確定要刪除這筆收支紀錄嗎？刪除後無法復原。</p>
+          <p id="deleteSummary" class="fw-semibold text-break mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" id="confirmDelete" class="btn btn-danger">確定刪除</button>
+        </div>
+      </div>
     </div>
   </div>
 

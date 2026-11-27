@@ -69,11 +69,15 @@ export function categoryName(categories, categoryId) {
   return categories.find(({ id }) => id === categoryId)?.name ?? '（未分類）';
 }
 
-// 下拉選單要列出的分類
-export function categoryOptions(categories, type) {
+// 下拉選單要列出的分類；編輯時傳入目前的分類，即使停用也保留並標示
+export function categoryOptions(categories, type, currentId) {
   return categories
-    .filter((category) => category.type === type && !category.disabled)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .filter((category) => category.type === type && (!category.disabled || category.id === currentId))
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((category) => ({
+      ...category,
+      label: category.disabled ? `${category.name}（已停用）` : category.name,
+    }));
 }
 
 const MAX_AMOUNT = 9_999_999;
@@ -94,4 +98,14 @@ export function validateEntry({ type, amount, categoryId, date, note }) {
   // 以字元計算，表情符號算一個字
   if ([...note].length > MAX_NOTE_LENGTH) errors.note = '備註最多 100 字';
   return errors;
+}
+
+// 比對原紀錄與表單值（金額為數字、備註已去除前後空白），只回傳有改動的欄位
+export function diffEntry(original, values) {
+  const before = { ...original, note: original.note.trim() };
+  return Object.fromEntries(
+    ['date', 'type', 'amount', 'categoryId', 'note']
+      .filter((key) => before[key] !== values[key])
+      .map((key) => [key, values[key]]),
+  );
 }
