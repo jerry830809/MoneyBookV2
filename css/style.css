@@ -1,0 +1,6 @@
+/* 共用樣式：優先使用 Bootstrap，這裡只放 Bootstrap 沒有的部分 */
+
+/* 表單頁面在桌面上不要拉得太寬 */
+.narrow-page {
+  max-width: 36rem;
+}

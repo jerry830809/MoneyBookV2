@@ -1,0 +1,160 @@
+// Airtable 存取模組的測試：以假的 fetch 與設定注入，不連網路
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createAirtableClient } from '../js/airtable.js';
+
+// 刻意放入需要編碼的字元，確認網址有經過 encodeURIComponent
+const settings = { token: 'patFakeToken123', baseId: 'appFake/Base 1' };
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+// 依序回傳預先準備的回應，並記下送出的請求
+function fakeFetch(...responses) {
+  const requests = [];
+  const fetch = async (url, options) => {
+    requests.push({ url, options });
+    return responses.shift();
+  };
+  return { fetch, requests };
+}
+
+test('讀取分類：依 SortOrder 排序、查詢參數經編碼、帶 Authorization 標頭', async () => {
+  const { fetch, requests } = fakeFetch(jsonResponse({ records: [] }));
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  await client.listCategories();
+
+  assert.equal(requests.length, 1);
+  assert.equal(
+    requests[0].url,
+    'https://api.airtable.com/v0/appFake%2FBase%201/Categories' +
+      '?sort%5B0%5D%5Bfield%5D=SortOrder&sort%5B0%5D%5Bdirection%5D=asc',
+  );
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer patFakeToken123');
+});
+
+test('讀取分類：轉成程式內物件，未勾選的 Disabled 視為未停用', async () => {
+  const { fetch } = fakeFetch(
+    jsonResponse({
+      records: [
+        { id: 'rec1', fields: { Name: '餐飲', Type: '支出', SortOrder: 1 } },
+        { id: 'rec2', fields: { Name: '舊分類', Type: '收入', SortOrder: 2, Disabled: true } },
+      ],
+    }),
+  );
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  assert.deepEqual(await client.listCategories(), [
+    { id: 'rec1', name: '餐飲', type: '支出', sortOrder: 1, disabled: false },
+    { id: 'rec2', name: '舊分類', type: '收入', sortOrder: 2, disabled: true },
+  ]);
+});
+
+test('讀取分類：回應有 offset 時持續讀取，直到全部讀完', async () => {
+  const { fetch, requests } = fakeFetch(
+    jsonResponse({ records: [{ id: 'rec1', fields: { Name: '餐飲' } }], offset: 'itr1/rec1' }),
+    jsonResponse({ records: [{ id: 'rec2', fields: { Name: '交通' } }] }),
+  );
+  const client = createAirtableClient({ fetch, getSettings: () => settings });
+
+  const categories = await client.listCategories();
+
+  assert.deepEqual(categories.map((c) => c.name), ['餐飲', '交通']);
+  assert.equal(requests.length, 2);
+  assert.ok(requests[1].url.endsWith('&offset=itr1%2Frec1'));
+});
+
+// 假的 console，收集模組輸出的內容
+function fakeLogger() {
+  const lines = [];
+  const record = (...args) => lines.push(args.map(String).join(' '));
+  return { lines, log: record, warn: record, error: record };
+}
+
+async function captureError(fetch, { getSettings = () => settings, logger = fakeLogger() } = {}) {
+  const client = createAirtableClient({ fetch, getSettings, logger });
+  try {
+    await client.listCategories();
+  } catch (error) {
+    return { error, logger };
+  }
+  assert.fail('預期讀取分類會失敗');
+}
+
+function assertNoToken(error, logger) {
+  const exposed = [error.message, error.stack, String(error.cause), JSON.stringify(error), ...logger.lines];
+  assert.ok(!exposed.join('\n').includes(settings.token), '錯誤訊息與 console 不可含 Token');
+}
+
+const httpCases = [
+  { status: 401, message: 'Token 無效或權限不足', settingsLink: true },
+  { status: 403, message: 'Token 無效或權限不足', settingsLink: true },
+  { status: 404, message: '找不到資料表，請確認 Base ID 是否正確', settingsLink: true },
+  { status: 422, message: '欄位或資料格式錯誤', settingsLink: false },
+  { status: 429, message: '操作太頻繁，請 30 秒後再試', settingsLink: false },
+  { status: 500, message: 'Airtable 發生錯誤（HTTP 500），請稍後再試', settingsLink: false },
+];
+
+for (const { status, message, settingsLink } of httpCases) {
+  test(`HTTP ${status}：顯示「${message}」且不含 Token`, async () => {
+    const { fetch } = fakeFetch(
+      jsonResponse({ error: { message: `detail ${settings.token}` } }, status),
+    );
+
+    const { error, logger } = await captureError(fetch);
+
+    assert.equal(error.message, message);
+    assert.equal(error.settingsLink, settingsLink);
+    assertNoToken(error, logger);
+  });
+}
+
+test('HTTP 422：把 Airtable 回應輸出到 console', async () => {
+  const { fetch } = fakeFetch(
+    jsonResponse({ error: { type: 'UNKNOWN_FIELD_NAME', message: 'Unknown field name: "Nmae"' } }, 422),
+  );
+
+  const { logger } = await captureError(fetch);
+
+  assert.ok(logger.lines.join('\n').includes('UNKNOWN_FIELD_NAME'));
+});
+
+test('網路失敗：顯示無法連線且不含 Token', async () => {
+  const fetch = async () => {
+    throw new TypeError(`Failed to fetch: Bearer ${settings.token}`);
+  };
+
+  const { error, logger } = await captureError(fetch);
+
+  assert.equal(error.message, '無法連線到 Airtable，請檢查網路後再試');
+  assert.equal(error.settingsLink, false);
+  assertNoToken(error, logger);
+});
+
+test('回應內容無法解析：顯示無法讀取回應', async () => {
+  const { fetch } = fakeFetch(new Response('<html>登入頁</html>', { status: 200 }));
+
+  const { error } = await captureError(fetch);
+
+  assert.equal(error.message, '無法讀取 Airtable 的回應，請稍後再試');
+});
+
+for (const [label, missing] of [
+  ['Token', { token: '', baseId: 'appFake' }],
+  ['Base ID', { token: 'patFake', baseId: '' }],
+]) {
+  test(`未設定 ${label}：拋出「需要設定」錯誤，不送出請求`, async () => {
+    const { fetch, requests } = fakeFetch();
+
+    const { error } = await captureError(fetch, { getSettings: () => missing });
+
+    assert.equal(error.message, '需要設定 Token 與 Base ID');
+    assert.equal(error.settingsLink, true);
+    assert.equal(requests.length, 0);
+  });
+}

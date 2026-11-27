@@ -1,0 +1,113 @@
+// 多個頁面共用的畫面函式
+import { hasSettings } from './config.js';
+
+const NAV_LINKS = [
+  { page: 'index', href: './index.html', label: '明細' },
+  { page: 'stats', href: './stats.html', label: '分析' },
+  { page: 'settings', href: './settings.html', label: '設定' },
+];
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+// 在 #navbar 放入所有頁面相同的導覽列，並標示目前頁面
+export function renderNavbar(currentPage) {
+  const nav = createElement('nav', 'navbar navbar-expand-sm navbar-dark bg-primary');
+  const container = createElement('div', 'container');
+
+  const brand = createElement('a', 'navbar-brand', 'MoneyBook');
+  brand.href = './index.html';
+
+  const toggler = createElement('button', 'navbar-toggler');
+  toggler.type = 'button';
+  toggler.dataset.bsToggle = 'collapse';
+  toggler.dataset.bsTarget = '#mainNav';
+  toggler.setAttribute('aria-controls', 'mainNav');
+  toggler.setAttribute('aria-expanded', 'false');
+  toggler.setAttribute('aria-label', '展開選單');
+  toggler.append(createElement('span', 'navbar-toggler-icon'));
+
+  const collapse = createElement('div', 'collapse navbar-collapse');
+  collapse.id = 'mainNav';
+  const list = createElement('ul', 'navbar-nav ms-auto');
+  for (const { page, href, label } of NAV_LINKS) {
+    const link = createElement('a', 'nav-link', label);
+    link.href = href;
+    if (page === currentPage) {
+      link.classList.add('active');
+      link.setAttribute('aria-current', 'page');
+    }
+    const item = createElement('li', 'nav-item');
+    item.append(link);
+    list.append(item);
+  }
+  collapse.append(list);
+
+  container.append(brand, toggler, collapse);
+  nav.append(container);
+  document.querySelector('#navbar').replaceChildren(nav);
+}
+
+// 尚未設定 Token 或 Base ID 時導向設定頁；回傳 false 表示頁面不用繼續執行
+export function requireSettings() {
+  // 按「上一頁」從快取還原頁面時不會重新執行程式，需要再檢查一次
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && !hasSettings()) location.replace('./settings.html');
+  });
+  if (hasSettings()) return true;
+  location.replace('./settings.html');
+  return false;
+}
+
+export function showToast(message, variant = 'success') {
+  let container = document.querySelector('#toastContainer');
+  if (!container) {
+    container = createElement('div', 'toast-container position-fixed bottom-0 end-0 p-3');
+    container.id = 'toastContainer';
+    document.body.append(container);
+  }
+
+  const toast = createElement('div', `toast align-items-center text-bg-${variant} border-0`);
+  toast.setAttribute('role', 'status');
+  const row = createElement('div', 'd-flex');
+  const close = createElement('button', 'btn-close btn-close-white me-2 m-auto');
+  close.type = 'button';
+  close.dataset.bsDismiss = 'toast';
+  close.setAttribute('aria-label', '關閉');
+  row.append(createElement('div', 'toast-body', message), close);
+  toast.append(row);
+  container.append(toast);
+
+  toast.addEventListener('hidden.bs.toast', () => toast.remove());
+  bootstrap.Toast.getOrCreateInstance(toast).show();
+}
+
+export function showSpinner(container) {
+  const wrapper = createElement('div', 'text-center py-5');
+  const spinner = createElement('div', 'spinner-border text-primary');
+  spinner.setAttribute('role', 'status');
+  spinner.append(createElement('span', 'visually-hidden', '讀取中'));
+  wrapper.append(spinner);
+  container.replaceChildren(wrapper);
+}
+
+export function showAlert(container, message, variant = 'success') {
+  const alert = createElement('div', `alert alert-${variant}`, message);
+  alert.setAttribute('role', 'alert');
+  container.replaceChildren(alert);
+  return alert;
+}
+
+// 顯示讀取資料的錯誤；需要修改設定時附上前往設定頁的連結
+export function showError(container, error) {
+  const alert = showAlert(container, error.message, 'danger');
+  if (error.settingsLink) {
+    const link = createElement('a', 'alert-link ms-2', '前往設定頁');
+    link.href = './settings.html';
+    alert.append(link);
+  }
+}

@@ -31,6 +31,7 @@
 - 非同步程式使用 async/await
 - 把資料放進畫面時使用 textContent，不使用 innerHTML 插入使用者輸入的內容
 - 數字、金額與日期的格式化使用 Intl（語系 zh-TW）
+- 自動測試使用 node --test，不安裝套件
 
 ## 不寫在這份檔案的內容
 
