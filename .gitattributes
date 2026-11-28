@@ -1,0 +1,2 @@
+# Git hook 由 sh 執行，必須維持 LF 換行
+.githooks/* text eol=lf

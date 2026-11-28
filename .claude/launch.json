@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "serve", "-l", "3000"],
       "port": 3000
+    },
+    {
+      "name": "preview-fake",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tests/preview-server.mjs"],
+      "port": 3001
     }
   ]
 }

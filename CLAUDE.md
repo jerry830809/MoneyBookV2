@@ -14,6 +14,8 @@
 - 使用 Claude Desktop 的 Browser 面板預覽網站
 - 透過 .claude/launch.json 啟動本機靜態伺服器，以 http://localhost 開啟，不可用 file:// 直接開啟 HTML 檔案
 - 修改畫面或功能後，在 Browser 面板中確認畫面與操作正常
+- 用假資料驗證畫面與操作前，先讀 `docs/agents/preview-testing.md`
+- 剛 clone 的儲存庫先執行 `git config core.hooksPath .githooks`，啟用提交前檢查
 
 ## 通用規則
 
