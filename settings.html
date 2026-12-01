@@ -14,24 +14,28 @@
 
   <main class="container py-4 narrow-page">
     <h1 class="h4 mb-3">設定</h1>
-    <p class="text-secondary">Token 與 Base ID 只會存在這台瀏覽器。</p>
+    <div class="card">
+      <div class="card-body">
+        <p class="text-secondary">Token 與 Base ID 只會存在這台瀏覽器。</p>
 
-    <form id="settingsForm" novalidate>
-      <div class="mb-3">
-        <label for="token" class="form-label">Airtable Token</label>
-        <input type="password" class="form-control" id="token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="tokenError" required>
-        <div class="invalid-feedback" id="tokenError"></div>
+        <form id="settingsForm" novalidate>
+          <div class="mb-3">
+            <label for="token" class="form-label">Airtable Token</label>
+            <input type="password" class="form-control" id="token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="tokenError" required>
+            <div class="invalid-feedback" id="tokenError"></div>
+          </div>
+          <div class="mb-3">
+            <label for="baseId" class="form-label">Base ID</label>
+            <input type="text" class="form-control" id="baseId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="baseIdError" required>
+            <div class="invalid-feedback" id="baseIdError"></div>
+          </div>
+          <div class="d-flex justify-content-between">
+            <button type="submit" class="btn btn-primary">儲存</button>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#clearModal">清除設定</button>
+          </div>
+        </form>
       </div>
-      <div class="mb-3">
-        <label for="baseId" class="form-label">Base ID</label>
-        <input type="text" class="form-control" id="baseId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="baseIdError" required>
-        <div class="invalid-feedback" id="baseIdError"></div>
-      </div>
-      <div class="d-flex justify-content-between">
-        <button type="submit" class="btn btn-primary">儲存</button>
-        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#clearModal">清除設定</button>
-      </div>
-    </form>
+    </div>
   </main>
 
   <div class="modal fade" id="clearModal" tabindex="-1" aria-labelledby="clearModalTitle" aria-hidden="true">
