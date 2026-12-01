@@ -118,11 +118,17 @@ function renderMonth([categories, entries]) {
   const colors = rows.map(({ categoryId }) => colorById.get(categoryId) ?? OTHER_COLOR);
   const table = createTable(rows, colors);
 
+  // 圖表與表格放在同一張卡片
+  const card = createElement('div', 'card');
+  const cardBody = createElement('div', 'card-body');
+  card.append(cardBody);
+
   // Chart.js 從 CDN 載入失敗時仍顯示表格
   if (!window.Chart) {
+    cardBody.append(table);
     content.replaceChildren(
       createElement('div', 'alert alert-warning', '圖表元件載入失敗，請重新整理頁面'),
-      table,
+      card,
     );
     return;
   }
@@ -131,7 +137,8 @@ function renderMonth([categories, entries]) {
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', '支出分類分布圖，數值列在下方表格');
   chartBox.append(canvas);
-  content.replaceChildren(chartBox, table);
+  cardBody.append(chartBox, table);
+  content.replaceChildren(card);
   chart = createChart(canvas, rows, colors);
 }
 

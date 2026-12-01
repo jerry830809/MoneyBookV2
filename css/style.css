@@ -1,5 +1,71 @@
 /* 共用樣式：優先使用 Bootstrap，這裡只放 Bootstrap 沒有的部分 */
 
+/* 柔和立體樣式：深藍主色、淺灰藍底、圓角白卡片 */
+:root {
+  --app-primary: #1e40af;
+  --app-primary-hover: #1e3a8a;
+  --app-primary-rgb: 30, 64, 175;
+  --app-card-radius: 0.75rem;
+  --app-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --bs-primary: var(--app-primary);
+  --bs-primary-rgb: var(--app-primary-rgb);
+  --bs-link-color-rgb: var(--app-primary-rgb);
+  --bs-focus-ring-color: rgba(30, 64, 175, 0.25);
+  --bs-border-radius: 0.625rem;
+}
+
+body {
+  background-color: #eef2f7;
+}
+
+.card {
+  --bs-card-border-width: 0;
+  --bs-card-border-radius: var(--app-card-radius);
+  box-shadow: var(--app-shadow);
+}
+
+/* 清單每一筆是獨立的卡片；透明框線讓高對比模式仍看得到邊界 */
+.list-group {
+  gap: 0.5rem;
+}
+
+.list-group .list-group-item {
+  border: 1px solid transparent;
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-shadow);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--app-primary);
+  --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-bg: var(--app-primary-hover);
+  --bs-btn-hover-border-color: var(--app-primary-hover);
+  --bs-btn-active-bg: var(--app-primary-hover);
+  --bs-btn-active-border-color: var(--app-primary-hover);
+  --bs-btn-disabled-bg: var(--app-primary);
+  --bs-btn-disabled-border-color: var(--app-primary);
+  --bs-btn-focus-shadow-rgb: var(--app-primary-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--app-primary);
+  --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-bg: var(--app-primary);
+  --bs-btn-hover-border-color: var(--app-primary);
+  --bs-btn-active-bg: var(--app-primary);
+  --bs-btn-active-border-color: var(--app-primary);
+  --bs-btn-disabled-color: var(--app-primary);
+  --bs-btn-disabled-border-color: var(--app-primary);
+  --bs-btn-focus-shadow-rgb: var(--app-primary-rgb);
+}
+
+/* 排除錯誤欄位，聚焦時仍保留紅框 */
+.form-control:focus:not(.is-invalid),
+.form-select:focus:not(.is-invalid) {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
 /* 導覽列連結用純白：藍底上半透明白字的對比不足 */
 .navbar-dark {
   --bs-navbar-color: #fff;
