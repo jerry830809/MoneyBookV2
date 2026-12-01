@@ -29,7 +29,8 @@ function categoryColors(categories) {
 function clearPage() {
   chart?.destroy();
   chart = undefined;
-  summary.classList.add('d-none');
+  // 讀取中只隱藏合計卡片、保留位置，版面才不會跳動
+  summary.classList.add('invisible');
 }
 
 function createChart(canvas, rows, colors) {
@@ -103,7 +104,7 @@ function renderMonth([categories, entries]) {
   const { income, expense } = summarize(entries);
   document.querySelector('#income').textContent = formatAmount(income);
   document.querySelector('#expense').textContent = formatAmount(expense);
-  summary.classList.remove('d-none');
+  summary.classList.remove('invisible');
 
   const rows = categoryBreakdown(entries, categories);
   if (rows.length === 0) {

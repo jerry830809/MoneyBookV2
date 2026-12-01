@@ -1,5 +1,47 @@
 /* 共用樣式：優先使用 Bootstrap，這裡只放 Bootstrap 沒有的部分 */
 
+/* 導覽列連結用純白：藍底上半透明白字的對比不足 */
+.navbar-dark {
+  --bs-navbar-color: #fff;
+  --bs-navbar-hover-color: #fff;
+}
+
+/* 目前頁面以粗體加底線標示，滑過的連結只加底線 */
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.navbar .nav-link.active {
+  font-weight: 700;
+}
+
+/* 手機與觸控裝置：可點擊的元件至少 44px 高 */
+@media (pointer: coarse), (max-width: 575.98px) {
+  /* 用內距加高，label 做的按鈕文字才會維持置中 */
+  .btn {
+    --bs-btn-padding-y: 0.625rem;
+  }
+
+  .navbar .nav-link {
+    padding-block: 0.625rem;
+  }
+
+  .navbar-toggler,
+  .form-control,
+  .form-select,
+  .list-group-item-action {
+    min-height: 2.75rem;
+  }
+
+  .btn-close {
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 /* 表單與清單頁面在桌面上不要拉得太寬 */
 .narrow-page {
   max-width: 36rem;

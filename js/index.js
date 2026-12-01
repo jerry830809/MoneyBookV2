@@ -19,7 +19,7 @@ function renderSummary(entries) {
   const balanceElement = document.querySelector('#balance');
   balanceElement.textContent = formatAmount(balance);
   balanceElement.classList.toggle('text-danger', balance < 0);
-  summary.classList.remove('d-none');
+  summary.classList.remove('invisible');
 }
 
 // 每一列是按鈕，點了開啟編輯
@@ -65,7 +65,8 @@ function renderEntries(entries, categories) {
 
 const showMonth = createMonthLoader({
   container: content,
-  onStart: () => summary.classList.add('d-none'),
+  // 讀取中只隱藏合計卡片、保留位置，版面才不會跳動
+  onStart: () => summary.classList.add('invisible'),
   load: (month) => Promise.all([loadCategories(), listEntries(month)]),
   render: ([categories, entries]) => {
     renderSummary(entries);
