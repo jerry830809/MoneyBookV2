@@ -53,6 +53,8 @@ export function renderNavbar(currentPage) {
   container.append(brand, toggler, collapse);
   nav.append(container);
   document.querySelector('#navbar').replaceChildren(nav);
+  // 提示訊息的容器要先存在，螢幕報讀軟體才讀得到之後加入的訊息
+  getToastContainer();
 
   if (monthParam() !== null) setNavMonth(parseMonth(monthParam()));
 }
@@ -166,16 +168,23 @@ export function requireSettings() {
   return false;
 }
 
-export function showToast(message, variant = 'success') {
+// 容器沒有訊息時不佔空間（間距加在訊息上），才不會擋住下方的按鈕
+function getToastContainer() {
   let container = document.querySelector('#toastContainer');
   if (!container) {
-    container = createElement('div', 'toast-container position-fixed bottom-0 end-0 p-3');
+    container = createElement('div', 'toast-container position-fixed bottom-0 end-0');
     container.id = 'toastContainer';
+    container.setAttribute('aria-live', 'polite');
     document.body.append(container);
   }
+  return container;
+}
 
-  const toast = createElement('div', `toast align-items-center text-bg-${variant} border-0`);
-  toast.setAttribute('role', 'status');
+export function showToast(message, variant = 'success') {
+  const container = getToastContainer();
+  const toast = createElement('div', `toast align-items-center text-bg-${variant} border-0 me-3 mb-3`);
+  // 錯誤訊息要立即讀出
+  if (variant === 'danger') toast.setAttribute('role', 'alert');
   const row = createElement('div', 'd-flex');
   const close = createElement('button', 'btn-close btn-close-white me-2 m-auto');
   close.type = 'button';

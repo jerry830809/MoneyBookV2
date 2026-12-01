@@ -22,4 +22,6 @@
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
+  /* 高對比模式下保留顏色，否則圖例會消失 */
+  forced-color-adjust: none;
 }

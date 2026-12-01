@@ -18,6 +18,8 @@ function validateField({ input, label, prefix }) {
   else if (!/^[!-~]+$/.test(input.value)) message = `${label} 含有空白或全形字元`;
 
   input.classList.toggle('is-invalid', message !== '');
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
   input.nextElementSibling.textContent = message;
   return message === '';
 }
@@ -26,14 +28,21 @@ function fillForm() {
   const { token, baseId } = readSettings();
   tokenField.input.value = token;
   baseIdField.input.value = baseId;
-  for (const { input } of fields) input.classList.remove('is-invalid');
+  for (const { input } of fields) {
+    input.classList.remove('is-invalid');
+    input.removeAttribute('aria-invalid');
+  }
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   // 每個欄位都要檢查，讓所有錯誤一次顯示
   const results = fields.map(validateField);
-  if (results.includes(false)) return;
+  if (results.includes(false)) {
+    // 焦點移到第一個有錯的欄位
+    fields[results.indexOf(false)].input.focus();
+    return;
+  }
 
   try {
     saveSettings({ token: tokenField.input.value, baseId: baseIdField.input.value });

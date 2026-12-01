@@ -114,6 +114,12 @@ function showFieldErrors(errors) {
     // 類型是一組按鈕，Bootstrap 無法自動顯示訊息，所以直接控制 d-block
     feedback.classList.toggle('d-block', message !== '');
     if (name !== 'type') form.elements[name].classList.toggle('is-invalid', message !== '');
+    // 類型是兩個按鈕，每一個都要標示
+    const controls = name === 'type' ? form.elements.type : [form.elements[name]];
+    for (const control of controls) {
+      if (message) control.setAttribute('aria-invalid', 'true');
+      else control.removeAttribute('aria-invalid');
+    }
   }
 }
 
@@ -174,7 +180,11 @@ async function saveForm(event) {
   const errors = validateEntry(values);
   showFieldErrors(errors);
   formError.replaceChildren();
-  if (Object.keys(errors).length > 0) return;
+  if (Object.keys(errors).length > 0) {
+    // 焦點移到畫面上第一個有錯的欄位
+    form.querySelector('[aria-invalid="true"]')?.focus();
+    return;
+  }
 
   const entry = { ...values, amount: Number(values.amount) };
   const changes = editing && diffEntry(editing, entry);

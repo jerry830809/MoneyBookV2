@@ -46,6 +46,8 @@ function createChart(canvas, rows, colors) {
     },
     options: {
       maintainAspectRatio: false,
+      // 系統要求減少動態效果時不播放動畫
+      ...(matchMedia('(prefers-reduced-motion: reduce)').matches && { animation: false }),
       plugins: {
         // 下方表格有色點，作為圖例
         legend: { display: false },
@@ -64,12 +66,15 @@ function createChart(canvas, rows, colors) {
 
 function createTable(rows, colors) {
   const table = createElement('table', 'table align-middle');
+  // 標題只給螢幕報讀軟體
+  const caption = createElement('caption', 'visually-hidden', '支出分類的金額與佔比');
   const headRow = createElement('tr');
-  headRow.append(
-    createElement('th', '', '分類'),
-    createElement('th', 'text-end', '金額'),
-    createElement('th', 'text-end', '佔比'),
-  );
+  const headers = [['分類', ''], ['金額', 'text-end'], ['佔比', 'text-end']].map(([text, className]) => {
+    const cell = createElement('th', className, text);
+    cell.scope = 'col';
+    return cell;
+  });
+  headRow.append(...headers);
   const head = createElement('thead');
   head.append(headRow);
 
@@ -78,7 +83,8 @@ function createTable(rows, colors) {
     const dot = createElement('span', 'color-dot me-2');
     dot.style.backgroundColor = colors[index];
     dot.setAttribute('aria-hidden', 'true');
-    const nameCell = createElement('td', 'text-break');
+    const nameCell = createElement('th', 'fw-normal text-break');
+    nameCell.scope = 'row';
     nameCell.append(dot, name);
     const row = createElement('tr');
     row.append(
@@ -89,7 +95,7 @@ function createTable(rows, colors) {
     body.append(row);
   });
 
-  table.append(head, body);
+  table.append(caption, head, body);
   return table;
 }
 

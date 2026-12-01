@@ -30,6 +30,7 @@
 
 - Token 與 Base ID 不寫在任何檔案中，由使用者在 `settings.html` 輸入，存在瀏覽器的 localStorage
 - localStorage 鍵名：`MoneyBookV2.token`、`MoneyBookV2.baseId`
+- 因 Token 存在瀏覽器，每個頁面以 `<meta>` 設定內容安全政策（CSP）：程式與樣式只允許本站與指定版本的 CDN 檔案，連線只允許本站與 `api.airtable.com`，不可使用行內 script 與 style。升級 CDN 版本或加入外部資源時，一併修改 CSP
 
 ## 頁面
 
