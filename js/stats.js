@@ -66,7 +66,7 @@ function createChart(canvas, rows, colors) {
 }
 
 function createTable(rows, colors) {
-  const table = createElement('table', 'table align-middle');
+  const table = createElement('table', 'table align-middle tabular-nums');
   // 標題只給螢幕報讀軟體
   const caption = createElement('caption', 'visually-hidden', '支出分類的金額與佔比');
   const headRow = createElement('tr');

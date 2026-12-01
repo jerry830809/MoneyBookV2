@@ -39,18 +39,26 @@ function createRow(entry, categories) {
   const isIncome = entry.type === '收入';
   const amount = createElement(
     'span',
-    `text-nowrap fw-semibold${isIncome ? ' text-success' : ''}`,
+    `text-nowrap fw-semibold tabular-nums${isIncome ? ' text-success' : ''}`,
     `${isIncome ? '+' : '−'}${formatAmount(entry.amount)}`,
   );
   row.append(description, amount);
   return row;
 }
 
+// 沒有紀錄時，提示文字下方附上新增按鈕
+function createEmptyState() {
+  const wrapper = createElement('div', 'text-center py-5');
+  const button = createElement('button', 'btn btn-outline-primary', '新增收支紀錄');
+  button.type = 'button';
+  button.addEventListener('click', () => openForm());
+  wrapper.append(createElement('p', 'text-body-secondary', '這個月還沒有收支紀錄'), button);
+  return wrapper;
+}
+
 function renderEntries(entries, categories) {
   if (entries.length === 0) {
-    content.replaceChildren(
-      createElement('p', 'text-center text-body-secondary py-5', '這個月還沒有收支紀錄'),
-    );
+    content.replaceChildren(createEmptyState());
     return;
   }
   const sections = groupByDate(entries).map((group) => {

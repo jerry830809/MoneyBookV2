@@ -47,6 +47,18 @@
   max-width: 36rem;
 }
 
+/* 輸入框邊框加深，和白底的對比至少 3:1；聚焦與錯誤時仍用 Bootstrap 的顏色 */
+.form-control,
+.form-select {
+  border-color: #86909a;
+}
+
+/* 金額使用等寬數字，上下列才對得齊 */
+.summary-amount,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* 合計金額在窄螢幕縮小字級，避免數字斷行 */
 .summary-amount {
   font-size: clamp(0.875rem, 4vw, 1.25rem);
